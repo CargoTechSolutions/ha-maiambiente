@@ -1,0 +1,46 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Maiambiente — find the address",
+        "description": "Type part of the street name. Maiambiente's search ignores Portuguese prepositions: type \"Monte Cruzes\", not \"Monte das Cruzes\". Calendar for {ano}.",
+        "data": {
+          "procura": "Street"
+        }
+      },
+      "rua": {
+        "title": "Pick the street",
+        "data": {
+          "rua": "Street"
+        }
+      },
+      "numero": {
+        "title": "Pick the house number",
+        "description": "Numbers available on {rua}.",
+        "data": {
+          "numero": "House number"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not reach Maiambiente. Try again in a minute — the server rejects bursts of requests.",
+      "sem_resultados": "No street found. Try dropping \"de\", \"da\" or \"das\"."
+    },
+    "abort": {
+      "already_configured": "That address is already configured.",
+      "cannot_connect": "Could not reach Maiambiente.",
+      "sem_numeros": "That street has no house numbers listed."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options",
+        "description": "The time collection starts. After that time the sensor points to the next day.",
+        "data": {
+          "hora": "Collection time (HH:MM)"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Maiambiente — procurar a morada",
+        "description": "Escreva parte do nome do arruamento. A pesquisa da Maiambiente ignora as preposições: escreva \"Monte Cruzes\" e não \"Monte das Cruzes\". Calendário de {ano}.",
+        "data": { "procura": "Arruamento" }
+      },
+      "rua": {
+        "title": "Escolha o arruamento",
+        "data": { "rua": "Arruamento" }
+      },
+      "numero": {
+        "title": "Escolha o número de porta",
+        "description": "Números disponíveis em {rua}.",
+        "data": { "numero": "Número de polícia" }
+      }
+    },
+    "error": {
+      "cannot_connect": "Não consegui falar com a Maiambiente. Tente daqui a um minuto — o servidor recusa pedidos em rajada.",
+      "sem_resultados": "Nenhum arruamento encontrado. Experimente sem \"de\", \"da\" ou \"das\"."
+    },
+    "abort": {
+      "already_configured": "Essa morada já está configurada.",
+      "cannot_connect": "Não consegui falar com a Maiambiente.",
+      "sem_numeros": "Esse arruamento não tem números de porta listados."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opções",
+        "description": "A partir de que hora é feita a recolha. Depois dessa hora o sensor passa a apontar para o dia seguinte.",
+        "data": { "hora": "Hora da recolha (HH:MM)" }
+      }
+    }
+  }
+}

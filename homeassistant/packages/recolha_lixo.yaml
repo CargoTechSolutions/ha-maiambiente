@@ -1,0 +1,109 @@
+# Recolha de resíduos — Maiambiente (Maia)
+# Alternativa SEM a integração: package de Home Assistant que corre os scripts.
+#
+# Use isto se preferir não instalar a custom integration nem o
+# waste_collection_schedule. Se instalou a integração, ignore este ficheiro.
+#
+# Instalação
+# 1. Copiar para /config/recolha_lixo/ :
+#       maiambiente_recolha.py       (de cli/, com a pasta lib/ ao lado)
+#       proxima_recolha.py           (de homeassistant/scripts/)
+#       recolha.json                 (gerado pelo maiambiente_recolha.py)
+# 2. Em configuration.yaml:
+#       homeassistant:
+#         packages: !include_dir_named packages
+#    e este ficheiro em /config/packages/recolha_lixo.yaml
+# 3. Reiniciar o Home Assistant.
+#
+# O proxima_recolha.py só usa a biblioteca padrão, por isso corre em qualquer
+# sítio. O maiambiente_recolha.py precisa da Pillow (que o HA já traz) e, para
+# ir buscar o PDF, de rede.
+
+command_line:
+  - sensor:
+      name: Próxima recolha
+      unique_id: proxima_recolha_maiambiente
+      command: "python3 /config/recolha_lixo/proxima_recolha.py /config/recolha_lixo/recolha.json"
+      value_template: "{{ value_json.descricao }}"
+      json_attributes:
+        - data
+        - dias
+        - quando
+        - fluxos
+        - hoje
+        - amanha
+        - proximas
+        - por_fluxo
+        - avisos
+        - circuitos
+        - atualizado
+      scan_interval: 900
+
+template:
+  - sensor:
+      - name: Recolha dias em falta
+        unique_id: recolha_dias_em_falta
+        unit_of_measurement: d
+        state: "{{ state_attr('sensor.proxima_recolha','dias') | int(-1) }}"
+        availability: "{{ state_attr('sensor.proxima_recolha','dias') is not none }}"
+
+      - name: Recolha de hoje
+        unique_id: recolha_de_hoje
+        state: "{{ (state_attr('sensor.proxima_recolha','hoje') or []) | join(', ') or 'nenhuma' }}"
+
+      - name: Recolha de amanhã
+        unique_id: recolha_de_amanha
+        state: "{{ (state_attr('sensor.proxima_recolha','amanha') or []) | join(', ') or 'nenhuma' }}"
+
+  - binary_sensor:
+      - name: Pôr o contentor hoje
+        unique_id: por_contentor_hoje
+        state: "{{ (state_attr('sensor.proxima_recolha','hoje') or []) | count > 0 }}"
+        icon: >-
+          {{ 'mdi:trash-can' if (state_attr('sensor.proxima_recolha','hoje') or []) | count > 0
+             else 'mdi:trash-can-outline' }}
+
+automation:
+  - alias: "Recolha — aviso na véspera"
+    id: recolha_aviso_vespera
+    triggers:
+      - trigger: time
+        at: "20:30:00"
+    conditions:
+      - condition: template
+        value_template: "{{ (state_attr('sensor.proxima_recolha','amanha') or []) | count > 0 }}"
+    actions:
+      - action: notify.persistent_notification
+        data:
+          title: "Amanhã há recolha"
+          message: >-
+            Pôr à porta: {{ (state_attr('sensor.proxima_recolha','amanha') or []) | join(', ') }}
+            (recolha a partir das 14:00).
+
+  - alias: "Recolha — atualizar calendário"
+    id: recolha_atualizar_calendario
+    triggers:
+      - trigger: time
+        at: "04:20:00"
+    conditions:
+      - condition: template
+        value_template: "{{ now().day == 1 }}"
+    actions:
+      - action: shell_command.atualizar_recolha
+      - delay: "00:01:00"
+      - action: homeassistant.update_entity
+        target:
+          entity_id: sensor.proxima_recolha
+
+shell_command:
+  # Ajustar --rua/--numero à morada. A pesquisa ignora "de/da/das":
+  # "Monte Cruzes", não "Monte das Cruzes".
+  # --se-mudou evita reprocessar quando o calendário do circuito não mudou.
+  # O --ano segue o ano corrente: os caminhos da Maiambiente têm o ano lá dentro.
+  atualizar_recolha: >-
+    python3 /config/recolha_lixo/maiambiente_recolha.py
+    --rua "Rua Sol (Milheirós)" --numero "20"
+    --ano {{ now().year }}
+    --se-mudou /config/recolha_lixo/recolha.json
+    --json /config/recolha_lixo/recolha.json
+    --ics /config/www/recolha.ics
