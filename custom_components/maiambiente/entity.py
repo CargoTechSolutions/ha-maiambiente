@@ -1,4 +1,5 @@
 """Base comum às entidades."""
+
 from __future__ import annotations
 
 from homeassistant.helpers.device_registry import DeviceInfo
@@ -18,7 +19,8 @@ class MaiambienteEntity(CoordinatorEntity[MaiambienteCoordinator]):
             identifiers={(DOMAIN, coordinator.entry.entry_id)},
             manufacturer="Maiambiente",
             name=coordinator.morada,
-            model=", ".join(coordinator.data.get("circuitos") or []) or "Recolha de resíduos",
+            model=", ".join(coordinator.data.get("circuitos") or [])
+            or "Recolha de resíduos",
             configuration_url="https://www.maiambiente.pt/cliente/o-meu-calendario-de-recolha/",
         )
 

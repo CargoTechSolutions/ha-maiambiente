@@ -1,4 +1,5 @@
 """Coordinator: mantém o calendário do circuito em cache e calcula o estado."""
+
 from __future__ import annotations
 
 import datetime as dt
@@ -9,10 +10,18 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .const import (
-    CONF_HORA, CONF_IDCAL, CONF_IDUNICO, CONF_NUMERO, CONF_RUA,
-    DEFAULT_HORA, REFRESH_PDF, STORAGE_KEY, STORAGE_VERSION, UPDATE_INTERVAL,
+    CONF_HORA,
+    CONF_IDCAL,
+    CONF_IDUNICO,
+    CONF_NUMERO,
+    CONF_RUA,
+    DEFAULT_HORA,
+    REFRESH_PDF,
+    STORAGE_KEY,
+    STORAGE_VERSION,
+    UPDATE_INTERVAL,
 )
-from .lib import Cliente, LABELS, assinatura, ler_calendario
+from .lib import LABELS, Cliente, assinatura, ler_calendario
 from .lib.calendario import CalendarioError
 
 _LOGGER = logging.getLogger(__name__)
@@ -40,18 +49,21 @@ class MaiambienteCoordinator(DataUpdateCoordinator):
     """
 
     def __init__(self, hass: HomeAssistant, entry) -> None:
-        super().__init__(hass, _LOGGER, name="Maiambiente",
-                         update_interval=UPDATE_INTERVAL)
+        super().__init__(
+            hass, _LOGGER, name="Maiambiente", update_interval=UPDATE_INTERVAL
+        )
         self.entry = entry
-        self._store = Store(hass, STORAGE_VERSION,
-                            STORAGE_KEY.format(entry_id=entry.entry_id))
+        self._store = Store(
+            hass, STORAGE_VERSION, STORAGE_KEY.format(entry_id=entry.entry_id)
+        )
         self._cache: dict | None = None
 
     # --------------------------------------------------------------- ajudantes
     @property
     def hora(self) -> str:
-        return self.entry.options.get(CONF_HORA,
-                                      self.entry.data.get(CONF_HORA, DEFAULT_HORA))
+        return self.entry.options.get(
+            CONF_HORA, self.entry.data.get(CONF_HORA, DEFAULT_HORA)
+        )
 
     @property
     def morada(self) -> str:
@@ -69,18 +81,19 @@ class MaiambienteCoordinator(DataUpdateCoordinator):
         d = self.entry.data
         cli = Cliente(ano)
         idcal, idunico = d.get(CONF_IDCAL), d.get(CONF_IDUNICO)
-        try:                                    # o id do ano anterior pode não servir
+        try:  # o id do ano anterior pode não servir
             numeros = cli.numeros(d[CONF_RUA])
             alvo = next((n for n in numeros if n["numero"] == d[CONF_NUMERO]), None)
             if alvo:
                 idcal, idunico = alvo["idcal"], alvo["idunico"]
             elif numeros:
                 raise CalendarioError(
-                    f'o número {d[CONF_NUMERO]!r} já não consta de {d[CONF_RUA]!r} '
-                    f"em {ano}")
+                    f"o número {d[CONF_NUMERO]!r} já não consta de {d[CONF_RUA]!r} "
+                    f"em {ano}"
+                )
         except CalendarioError:
             raise
-        except Exception as err:                # falha na resolução: tenta os ids antigos
+        except Exception as err:  # falha na resolução: tenta os ids antigos
             _LOGGER.debug("Maiambiente: não re-resolvi a morada em %s (%s)", ano, err)
         if not idcal:
             raise CalendarioError(f"sem idcal para {ano}")
@@ -120,8 +133,9 @@ class MaiambienteCoordinator(DataUpdateCoordinator):
         # quando o fim já está perto, procura-se o do ano a seguir
         fins = [max(i["recolhas"]) for i in anos.values() if i.get("recolhas")]
         fim = max(fins) if fins else None
-        perto_do_fim = (fim is None
-                        or (dt.date.fromisoformat(fim) - hoje).days < MARGEM_FIM)
+        perto_do_fim = (
+            fim is None or (dt.date.fromisoformat(fim) - hoje).days < MARGEM_FIM
+        )
         if perto_do_fim and stale(hoje.year + 1):
             precisa.append(hoje.year + 1)
         return precisa
@@ -134,14 +148,19 @@ class MaiambienteCoordinator(DataUpdateCoordinator):
         for ano in self._anos_em_falta(cache, hoje):
             try:
                 cache["anos"][str(ano)] = await self.hass.async_add_executor_job(
-                    self._buscar_ano, ano)
+                    self._buscar_ano, ano
+                )
                 mudou = True
-                _LOGGER.info("Maiambiente: calendário de %s atualizado (%s)",
-                             ano, cache["anos"][str(ano)].get("cache_key"))
+                _LOGGER.info(
+                    "Maiambiente: calendário de %s atualizado (%s)",
+                    ano,
+                    cache["anos"][str(ano)].get("cache_key"),
+                )
             except CalendarioError as err:
-                _LOGGER.error("Maiambiente %s: não consegui ler o calendário (%s)",
-                              ano, err)
-            except Exception as err:            # 404 do ano ainda não publicado, 403, rede
+                _LOGGER.error(
+                    "Maiambiente %s: não consegui ler o calendário (%s)", ano, err
+                )
+            except Exception as err:  # 404 do ano ainda não publicado, 403, rede
                 _LOGGER.debug("Maiambiente %s: sem calendário por agora (%s)", ano, err)
 
         # limpa anos antigos (mantém o corrente e o anterior)
@@ -174,8 +193,11 @@ class MaiambienteCoordinator(DataUpdateCoordinator):
         # depois da hora da recolha, hoje já não conta como "próxima"
         corte = hoje if agora.time() < dt.time(hh, mm) else hoje + dt.timedelta(days=1)
 
-        futuras = [(d, f) for d, f in sorted(recolhas.items())
-                   if d >= corte and "sem_recolha" not in f]
+        futuras = [
+            (d, f)
+            for d, f in sorted(recolhas.items())
+            if d >= corte and "sem_recolha" not in f
+        ]
         proxima_data, proxima_fluxos = futuras[0] if futuras else (None, [])
 
         por_fluxo: dict[str, dt.date] = {}

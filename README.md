@@ -99,8 +99,10 @@ waste_collection_schedule:
         numero: "20"
 ```
 
-Não existe nenhuma fonte portuguesa no projeto upstream; a intenção é submeter
-esta.
+Já existe uma fonte portuguesa no upstream (`cm_lisboa_pt`, Câmara Municipal de
+Lisboa); esta é a segunda, e a primeira que lê o calendário a partir da
+geometria de um PDF em vez de uma API. Está submetida — ver o PR ligado neste
+repositório.
 
 ---
 
@@ -203,6 +205,14 @@ cálculo é local.
   de 1,5 s entre pedidos.
 * Alguns números de porta são compostos (`76, 1`, `118, Rc`) e têm de ser usados
   tal como aparecem na lista.
+* **Os servidores da Maiambiente mandam a cadeia TLS incompleta.** Enviam só o
+  certificado folha e omitem o intermediário (`GlobalSign GCC R6 AlphaSSL CA
+  2025`) que o liga à raiz de confiança. Os browsers safam-se porque vão buscá-lo
+  ao endereço AIA do certificado; o Python não vai, e falha com
+  `CERTIFICATE_VERIFY_FAILED`. O `lib/tls.py` fornece esse intermediário — a
+  verificação continua toda ligada, ao contrário de um `verify=False`. O
+  certificado fixado expira a 2027-05-21 e há um teste que rebenta 60 dias antes
+  disso. A correção a sério é do lado deles.
 * A área de cliente autenticada (`www.maiambiente.pt/cliente/…`) tem os mesmos
   dados em HTML, mas o login está atrás de reCAPTCHA e a paginação do
   "Mostrar Mais" devolve erro 500. Daí a via pública.
@@ -213,7 +223,8 @@ cálculo é local.
 
 ```bash
 pip install pillow
-python3 -m unittest discover -s tests -v
+python3 -m unittest discover -s tests -v      # 12 testes
+ruff check . && ruff format --check .         # mesmas regras do upstream
 ```
 
 Os testes desenham um calendário sintético com a mesma geometria (incluindo dias
@@ -235,16 +246,6 @@ integration, as a source module for `hacs_waste_collection_schedule`, and as a
 CLI that emits JSON and iCalendar.
 
 ---
-
-## Antes de publicar
-
-Trocar `OWNER` pelo utilizador do GitHub em `custom_components/maiambiente/manifest.json`
-(campos `documentation` e `issue_tracker`) — o HACS valida esses endereços.
-
-```bash
-sed -i 's|github.com/OWNER|github.com/<o-teu-utilizador>|g' \
-    custom_components/maiambiente/manifest.json
-```
 
 ## Licença
 

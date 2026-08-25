@@ -1,16 +1,20 @@
-"""Constantes partilhadas: fluxos, cores da legenda e etiquetas."""
+"""Shared constants: waste streams, legend colours and labels.
+
+The labels stay in Portuguese on purpose - they are what the user sees in Home
+Assistant, and Maiambiente serves a Portuguese municipality.
+"""
 
 VERSION = "1.0.0"
 
-# RGB exatos lidos da legenda do calendário
+# exact RGB values read off the calendar's own legend
 PALETTE = {
-    "vidro":           (91, 160, 50),
-    "embalagens":      (252, 186, 8),
-    "papel":           (15, 128, 195),
-    "alimentares":     (147, 89, 84),
-    "jardim":          (171, 210, 155),
+    "vidro": (91, 160, 50),
+    "embalagens": (252, 186, 8),
+    "papel": (15, 128, 195),
+    "alimentares": (147, 89, 84),
+    "jardim": (171, 210, 155),
     "indiferenciados": (178, 178, 178),
-    "sem_recolha":     (227, 5, 19),
+    "sem_recolha": (227, 5, 19),
 }
 
 LABELS = {
@@ -23,10 +27,10 @@ LABELS = {
     "sem_recolha": "Não haverá recolha",
 }
 
-# fluxos que são mesmo recolhas (sem_recolha é uma marca de exceção)
+# streams that are actual collections (sem_recolha is an exception marker)
 FLUXOS = [f for f in LABELS if f != "sem_recolha"]
 
-# ícone MDI de recurso, quando não se usam as imagens dos contentores
+# fallback MDI icon, for when the bin images are not used
 MDI = {
     "vidro": "mdi:bottle-wine-outline",
     "embalagens": "mdi:recycle-variant",
@@ -37,8 +41,11 @@ MDI = {
     "sem_recolha": "mdi:calendar-remove-outline",
 }
 
-TEAL = (4, 94, 99)   # verde-escuro das barras dos meses (âncora da grelha)
-TOL = 30          # distância L1 máxima a uma cor da paleta
-THROTTLE = 1.5    # segundos entre pedidos (o servidor devolve 403 em rajada)
+TEAL = (4, 94, 99)  # dark green of the month bars (the grid anchor)
+TOL = 30  # maximum L1 distance to a palette colour
+THROTTLE = 1.5  # seconds between requests (the server 403s on bursts)
 BASE = "https://servicos.maiambiente.pt/cal{year}"
-UA = "Mozilla/5.0 (compatible; ha-maiambiente/%s; +https://github.com/)" % VERSION
+UA = (
+    f"Mozilla/5.0 (compatible; ha-maiambiente/{VERSION}; "
+    "+https://github.com/CargoTechSolutions/ha-maiambiente)"
+)

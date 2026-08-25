@@ -4,6 +4,8 @@ on:
   push:
   pull_request:
   schedule:
+    # semanal: apanha a expiração do intermediário TLS fixado em lib/tls.py
+    # antes de ela partir as instalações (ver tests/test_tls.py)
     - cron: "0 4 * * 1"
   workflow_dispatch:
 
@@ -23,14 +25,47 @@ jobs:
       - uses: hacs/action@main
         with:
           category: integration
+          # "brands" exige que o domínio esteja em home-assistant/brands, o que
+          # só é preciso para entrar na lista por omissão do HACS. Como
+          # repositório personalizado instala à mesma.
+          ignore: brands
+
+  lint:
+    name: ruff
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/ruff-action@v3
+        with:
+          args: check --output-format=concise
+      - uses: astral-sh/ruff-action@v3
+        with:
+          args: format --check
 
   testes:
-    name: Testes
+    name: Testes (py${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install pillow
+      - run: python -m unittest discover -s tests -v
+
+  gerado:
+    name: Ficheiro do waste_collection_schedule está em dia
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
-      - run: pip install pillow
-      - run: python -m unittest discover -s tests -v
+          python-version: "3.13"
+      # o módulo de serviço é gerado a partir de lib/; se alguém editar a lib e
+      # não voltar a gerar, o que segue para o upstream fica desalinhado
+      - run: python tools/build_wcs.py
+      - run: git diff --exit-code -- waste_collection_schedule/service/Maiambiente.py

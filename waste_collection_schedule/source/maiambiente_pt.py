@@ -1,67 +1,89 @@
 import datetime
 
-from waste_collection_schedule import Collection  # type: ignore[attr-defined]
+from waste_collection_schedule import Collection, Icons  # type: ignore[attr-defined]
+from waste_collection_schedule.exceptions import SourceArgumentNotFoundWithSuggestions
 from waste_collection_schedule.service.Maiambiente import (
     LABELS,
     Cliente,
+    MaiambienteError,
     ler_calendario,
 )
 
 TITLE = "Maiambiente"
-DESCRIPTION = "Recolha de resíduos no concelho da Maia (Maiambiente, E.M.)"
+DESCRIPTION = "Source for waste collection schedules in Maia, Portugal."
 URL = "https://www.maiambiente.pt"
 COUNTRY = "pt"
 
+SOURCE_CODEOWNERS = ["@CargoTechSolutions"]
+
+# Public buildings, deliberately: these run on every scheduled source test.
 TEST_CASES = {
-    "Rua Sol 20, Milheirós": {"rua": "Rua Sol (Milheirós)", "numero": "20"},
-    "Rua Monte Cruzes 76, Milheirós": {"rua": "Rua Monte Cruzes (Milheirós)",
-                                       "numero": "76, 1"},
+    "Câmara Municipal da Maia": {
+        "rua": "Praca Doutor Jose Vieira Carvalho (Cidade Da Maia (Maia))",
+        "numero": "Edificio dos Paços do Conselho",
+    },
+    "Biblioteca da Maia": {
+        "rua": "Rua Engenheiro Duarte Pacheco (Cidade Da Maia (Maia))",
+        "numero": "Biblioteca da Maia",
+    },
 }
 
 ICON_MAP = {
-    "vidro": "mdi:bottle-wine-outline",
-    "embalagens": "mdi:recycle-variant",
-    "papel": "mdi:newspaper-variant-outline",
-    "alimentares": "mdi:food-apple-outline",
-    "jardim": "mdi:leaf",
-    "indiferenciados": "mdi:trash-can-outline",
-    "sem_recolha": "mdi:calendar-remove-outline",
+    "Vidro": Icons.GLASS,
+    "Embalagens de plástico e metal": Icons.PLASTIC_PACKAGING,
+    "Papel e cartão": Icons.PAPER,
+    "Resíduos alimentares": Icons.BIO_KITCHEN,
+    "Resíduos de jardim": Icons.GARDEN,
+    "Resíduos indiferenciados": Icons.GENERAL_WASTE,
+    "Não haverá recolha": Icons.NO_COLLECTION,
 }
 
-EXTRA_INFO = [{"title": "Maiambiente", "url": "https://www.maiambiente.pt",
-               "country": "pt"}]
-
 HOW_TO_GET_ARGUMENTS_DESCRIPTION = {
-    "en": "Search your street at https://servicos.maiambiente.pt/cal2026/ and use "
-          "the exact street name shown (for example `Rua Sol (Milheirós)`) plus the "
-          "house number as listed. Note the site's search ignores Portuguese "
-          "prepositions: search for `Monte Cruzes`, not `Monte das Cruzes`.",
-    "pt": "Procure o arruamento em https://servicos.maiambiente.pt/cal2026/ e use o "
-          "nome exato apresentado (por exemplo `Rua Sol (Milheirós)`) e o número de "
-          "porta tal como está listado. A pesquisa ignora as preposições: procure "
-          "`Monte Cruzes` e não `Monte das Cruzes`.",
+    "en": (
+        "Search for your street at https://servicos.maiambiente.pt/cal2026/ and "
+        "use the exact street name from the suggestion list - it includes the "
+        "parish in brackets, e.g. `Rua Sol (Milheirós)`. Then use your house "
+        "number exactly as listed; some are compound (`76, 1`, `118, Rc`) and "
+        "some are building names. Note the site's search ignores Portuguese "
+        "prepositions: search for `Monte Cruzes`, not `Monte das Cruzes`."
+    ),
 }
 
 PARAM_DESCRIPTIONS = {
-    "pt": {"rua": "Nome exato do arruamento",
-           "numero": "Número de polícia, como aparece na lista"},
-    "en": {"rua": "Exact street name", "numero": "House number as listed"},
+    "en": {
+        "rua": "Exact street name as listed by Maiambiente, parish included.",
+        "numero": "House number exactly as listed for that street.",
+    },
 }
+
+PARAM_TRANSLATIONS = {
+    "en": {
+        "rua": "Street",
+        "numero": "House number",
+    },
+}
+
+# How close to the end of the current calendar we start looking for the next
+# year's one. Maiambiente publishes it during December.
+MARGEM_FIM = 45
 
 
 class Source:
-    """
-    Sem login e sem OCR.
+    """Maiambiente's yearly collection calendar, without login and without OCR.
 
-    A consulta pública da Maiambiente resolve arruamento -> número -> circuito
-    -> PDF anual. O miolo do PDF é uma imagem com uma grelha regular de
-    círculos coloridos: a data sai da geometria (bloco = mês, linha = dia da
-    semana, coluna = semana) e o fluxo sai da cor. Os números impressos nunca
-    são lidos.
+    The public lookup resolves street -> house number -> collection circuit ->
+    yearly PDF. The body of that PDF is a bitmap holding a regular grid of
+    coloured circles: the date comes from the geometry (block = month, row =
+    weekday, column = week) and the waste stream comes from the fill colour.
+    The numbers printed inside the circles are never read.
 
-    O calendário é do CIRCUITO, não da morada, e vale um ano inteiro — por
-    isso o resultado fica em cache e só se volta a ir buscar quando o
-    calendário está a acabar (ou muda de ano).
+    Everything Maiambiente serves carries the year in its path
+    (`cal2026/cal2026.php`, `type=arruamento2026`, ...), so the year is always
+    a parameter and the address is re-resolved per year - one year's `idcal` is
+    not necessarily valid in the next.
+
+    The calendar belongs to the CIRCUIT rather than to the address and covers a
+    whole year, so each year is fetched once per instance and kept in memory.
     """
 
     def __init__(self, rua: str, numero: str):
@@ -69,45 +91,55 @@ class Source:
         self._numero = str(numero)
         self._cache: dict[int, dict] = {}
 
-    # ------------------------------------------------------------------ util
     def _calendario(self, ano: int) -> dict:
         if ano in self._cache:
             return self._cache[ano]
+
         cli = Cliente(ano)
         numeros = cli.numeros(self._rua)
         if not numeros:
-            raise Exception(f"arruamento {self._rua!r} não encontrado em {ano}")
+            raise SourceArgumentNotFoundWithSuggestions(
+                "rua", self._rua, cli.arruamentos(self._rua.split("(")[0].strip())
+            )
+
         alvo = next((n for n in numeros if n["numero"] == self._numero), None)
         if alvo is None:
-            alvo = next((n for n in numeros
-                         if n["numero"].split(",")[0].strip() == self._numero), None)
+            # some numbers are compound ("76, 1"); accept the leading part too
+            alvo = next(
+                (
+                    n
+                    for n in numeros
+                    if n["numero"].split(",")[0].strip() == self._numero
+                ),
+                None,
+            )
         if alvo is None:
-            raise Exception(
-                f"número {self._numero!r} não existe em {self._rua!r}; "
-                f"disponíveis: {', '.join(n['numero'] for n in numeros)}")
+            raise SourceArgumentNotFoundWithSuggestions(
+                "numero", self._numero, [n["numero"] for n in numeros]
+            )
+
         pdf = cli.pdf(alvo["idcal"], alvo["idunico"], self._rua, alvo["numero"])
         eventos, _ = ler_calendario(pdf, ano)
         self._cache[ano] = eventos
         return eventos
 
-    # ----------------------------------------------------------------- fetch
     def fetch(self) -> list[Collection]:
         hoje = datetime.date.today()
-        eventos: dict[datetime.date, list[str]] = {}
-        eventos.update(self._calendario(hoje.year))
-        # o calendário acaba nos primeiros dias de janeiro: perto do fim, tenta o
-        # ano seguinte (todos os caminhos da Maiambiente têm o ano lá dentro)
-        if eventos and (max(eventos) - hoje).days < 45:
+        eventos: dict[datetime.date, list[str]] = dict(self._calendario(hoje.year))
+
+        # The calendar runs into the first days of January, so once the end is
+        # in sight we look for next year's. Only a MaiambienteError is tolerated
+        # here, and only for the *next* year: it means Maiambiente has not
+        # published that calendar yet, which is normal for most of the year.
+        # Any failure of the current year's calendar propagates untouched.
+        if eventos and (max(eventos) - hoje).days < MARGEM_FIM:
             try:
                 eventos.update(self._calendario(hoje.year + 1))
-            except Exception:
-                pass                      # ainda não foi publicado
+            except MaiambienteError:
+                pass
 
-        saida: list[Collection] = []
-        for dia, fluxos in sorted(eventos.items()):
-            if dia < hoje - datetime.timedelta(days=1):
-                continue
-            for f in fluxos:
-                saida.append(Collection(date=dia, t=LABELS[f],
-                                        icon=ICON_MAP.get(f)))
-        return saida
+        return [
+            Collection(date=dia, t=LABELS[fluxo], icon=ICON_MAP.get(LABELS[fluxo]))
+            for dia, fluxos in sorted(eventos.items())
+            for fluxo in fluxos
+        ]

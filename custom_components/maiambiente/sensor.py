@@ -1,10 +1,12 @@
 """Sensores: a próxima recolha, os dias que faltam e a próxima data por fluxo."""
+
 from __future__ import annotations
 
 import datetime as dt
 
 from homeassistant.components.sensor import (
-    SensorDeviceClass, SensorEntity, SensorEntityDescription,
+    SensorDeviceClass,
+    SensorEntity,
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import UnitOfTime
@@ -16,11 +18,16 @@ from .entity import MaiambienteEntity
 from .lib.const import FLUXOS, LABELS, MDI
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry,
-                            async_add_entities: AddEntitiesCallback) -> None:
+async def async_setup_entry(
+    hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
+) -> None:
     c = hass.data[DOMAIN][entry.entry_id]
-    entidades: list[SensorEntity] = [ProximaRecolha(c), DiasEmFalta(c),
-                                     RecolhaDeHoje(c), RecolhaDeAmanha(c)]
+    entidades: list[SensorEntity] = [
+        ProximaRecolha(c),
+        DiasEmFalta(c),
+        RecolhaDeHoje(c),
+        RecolhaDeAmanha(c),
+    ]
     entidades += [ProximaPorFluxo(c, f) for f in FLUXOS]
     async_add_entities(entidades)
 
@@ -50,7 +57,8 @@ class ProximaRecolha(MaiambienteEntity, SensorEntity):
             "data": data.isoformat() if data else None,
             "dias": dias,
             "quando": {0: "hoje", 1: "amanhã"}.get(dias, f"em {dias} dias")
-            if dias is not None else None,
+            if dias is not None
+            else None,
             "fluxos": d["proxima_fluxos"],
             "hoje": [LABELS[f] for f in d["hoje"]],
             "amanha": [LABELS[f] for f in d["amanha"]],
@@ -139,5 +147,7 @@ class ProximaPorFluxo(MaiambienteEntity, SensorEntity):
     @property
     def extra_state_attributes(self) -> dict:
         d = self.coordinator.data["por_fluxo"].get(self._fluxo)
-        return {"dias": (d - dt.date.today()).days if d else None,
-                "icone": MDI[self._fluxo]}
+        return {
+            "dias": (d - dt.date.today()).days if d else None,
+            "icone": MDI[self._fluxo],
+        }

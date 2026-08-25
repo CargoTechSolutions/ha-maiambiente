@@ -1,4 +1,5 @@
 """Integração Maiambiente — recolha de resíduos na Maia."""
+
 from __future__ import annotations
 
 import logging
@@ -18,11 +19,13 @@ async def _registar_icones(hass: HomeAssistant) -> None:
     if hass.data.get(DOMAIN, {}).get("_icons"):
         return
     pasta = str(Path(__file__).parent / "icons")
-    try:                                    # HA >= 2024.7
+    try:  # HA >= 2024.7
         from homeassistant.components.http import StaticPathConfig
+
         await hass.http.async_register_static_paths(
-            [StaticPathConfig(ICON_URL, pasta, True)])
-    except ImportError:                     # pragma: no cover
+            [StaticPathConfig(ICON_URL, pasta, True)]
+        )
+    except ImportError:  # pragma: no cover
         hass.http.register_static_path(ICON_URL, pasta, True)
     hass.data.setdefault(DOMAIN, {})["_icons"] = True
 

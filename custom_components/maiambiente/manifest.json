@@ -1,13 +1,19 @@
 {
   "domain": "maiambiente",
   "name": "Maiambiente — recolha de resíduos",
-  "codeowners": [],
+  "codeowners": [
+    "@CargoTechSolutions"
+  ],
   "config_flow": true,
-  "dependencies": ["http"],
-  "documentation": "https://github.com/OWNER/ha-maiambiente",
+  "dependencies": [
+    "http"
+  ],
+  "documentation": "https://github.com/CargoTechSolutions/ha-maiambiente",
   "integration_type": "service",
   "iot_class": "cloud_polling",
-  "issue_tracker": "https://github.com/OWNER/ha-maiambiente/issues",
-  "requirements": ["Pillow>=9.0.0"],
+  "issue_tracker": "https://github.com/CargoTechSolutions/ha-maiambiente/issues",
+  "requirements": [
+    "Pillow>=9.0.0"
+  ],
   "version": "1.0.0"
 }

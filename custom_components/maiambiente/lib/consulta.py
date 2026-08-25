@@ -1,114 +1,161 @@
-"""Consulta pública da Maiambiente (servicos.maiambiente.pt/calYYYY/).
+"""Maiambiente's public address lookup (servicos.maiambiente.pt/calYYYY/).
 
-Encadeamento:
-    arruamento -> número de polícia (idcal/idunico) -> circuito -> PDF anual
+The chain of calls is:
 
-Notas apanhadas na prática:
-  * a pesquisa de arruamento ignora as preposições: "Monte Cruzes" encontra
-    "Rua Monte Cruzes (Milheirós)", "Monte das Cruzes" não encontra nada;
-  * vários pedidos seguidos devolvem 403 — daí o intervalo mínimo entre pedidos;
-  * o calendário é do CIRCUITO, não da morada: moradas do mesmo circuito
-    recebem exatamente o mesmo PDF.
+    street -> house number (idcal/idunico) -> circuit -> yearly PDF
+
+Notes learned the hard way:
+  * the street search ignores Portuguese prepositions: "Monte Cruzes" finds
+    "Rua Monte Cruzes (Milheiros)", "Monte das Cruzes" finds nothing;
+  * several requests in a row are answered with HTTP 403 - hence the minimum
+    interval between requests;
+  * the calendar belongs to the CIRCUIT, not to the address: every address on
+    the same circuit gets exactly the same PDF;
+  * the server sends an incomplete TLS chain, so all traffic goes through the
+    repaired SSL context in `tls.py`.
 """
+
 import re
 import time
 
 from .const import BASE, THROTTLE, UA
+from .tls import CHAIN_HINT, tls_context, tls_session
 
 
 class MaiambienteError(Exception):
-    """Erro a falar com a Maiambiente."""
+    """Something went wrong talking to Maiambiente."""
 
 
 class Cliente:
-    """Sessão com throttle. Usa requests se existir, senão urllib."""
+    """Throttled session. Uses requests when available, urllib otherwise."""
 
     def __init__(self, year, throttle=THROTTLE, timeout=60):
         self.year = year
         self.throttle = throttle
         self.timeout = timeout
-        self._ultimo = 0.0
-        try:
-            import requests
-            self._sess = requests.Session()
-            self._sess.headers["User-Agent"] = UA
-        except ImportError:                                   # pragma: no cover
-            self._sess = None
+        self._last = 0.0
+        self._sess = tls_session()
 
     # ------------------------------------------------------------------ HTTP
-    def _esperar(self):
-        delta = time.monotonic() - self._ultimo
+    def _wait(self):
+        delta = time.monotonic() - self._last
         if delta < self.throttle:
             time.sleep(self.throttle - delta)
-        self._ultimo = time.monotonic()
+        self._last = time.monotonic()
 
-    def _pedido(self, url, data=None, params=None):
-        self._esperar()
+    def _request(self, url, data=None, params=None):
+        self._wait()
         if self._sess is not None:
-            r = self._sess.post(url, data=data, timeout=self.timeout) if data \
-                else self._sess.get(url, params=params, timeout=self.timeout)
-            if r.status_code == 403:
+            import requests
+
+            try:
+                response = (
+                    self._sess.post(url, data=data, timeout=self.timeout)
+                    if data
+                    else self._sess.get(url, params=params, timeout=self.timeout)
+                )
+            except requests.exceptions.SSLError as err:
+                raise MaiambienteError(CHAIN_HINT) from err
+            if response.status_code == 403:
                 raise MaiambienteError(
-                    "403 do servidor — demasiados pedidos seguidos; aumente o throttle")
-            r.raise_for_status()
-            return r.content, r.headers.get("content-type", "")
-        # fallback sem requests
+                    "403 from the server - too many requests in a row; "
+                    "raise the throttle"
+                )
+            response.raise_for_status()
+            return response.content, response.headers.get("content-type", "")
+
+        # fallback without requests
+        import ssl
         import urllib.parse
         import urllib.request
+
         if params:
             url = url + "?" + urllib.parse.urlencode(params)
         body = urllib.parse.urlencode(data).encode() if data else None
-        req = urllib.request.Request(url, data=body, headers={"User-Agent": UA})
-        with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-            return resp.read(), resp.headers.get("content-type", "")
+        request = urllib.request.Request(url, data=body, headers={"User-Agent": UA})
+        try:
+            with urllib.request.urlopen(
+                request, timeout=self.timeout, context=tls_context()
+            ) as response:
+                return response.read(), response.headers.get("content-type", "")
+        except ssl.SSLCertVerificationError as err:
+            raise MaiambienteError(CHAIN_HINT) from err
 
     def _ajax(self, data):
-        raw, _ = self._pedido(BASE.format(year=self.year) + "/ajax_refresh.php",
-                              data=data)
+        raw, _ = self._request(
+            BASE.format(year=self.year) + "/ajax_refresh.php", data=data
+        )
         return raw.decode("utf-8", "replace")
 
     # ------------------------------------------------------------------- API
     def arruamentos(self, keyword):
-        """Arruamentos que contenham `keyword` (sem "de/da/das")."""
-        html = self._ajax({"keyword": keyword, "type": f"arruamento{self.year}",
-                           "freguesia": "", "tipoarruamento": ""})
+        """Streets whose name contains `keyword` (without "de"/"da"/"das")."""
+        html = self._ajax(
+            {
+                "keyword": keyword,
+                "type": f"arruamento{self.year}",
+                "freguesia": "",
+                "tipoarruamento": "",
+            }
+        )
         return [m.group(1) for m in re.finditer(r"set_item\d*\([^)]*'([^']*)'\)", html)]
 
     def numeros(self, arruamento):
-        """Números de polícia do arruamento, com idcal/idunico de cada um."""
-        html = self._ajax({"keyword": arruamento,
-                           "type": f"numeropolicia{self.year}",
-                           "freguesia": "", "tipoarruamento": ""})
+        """House numbers of the street, each with its own idcal/idunico."""
+        html = self._ajax(
+            {
+                "keyword": arruamento,
+                "type": f"numeropolicia{self.year}",
+                "freguesia": "",
+                "tipoarruamento": "",
+            }
+        )
         out = []
         for m in re.finditer(r'href="([^"]*)"[^>]*>([^<]*)<', html):
             qs = dict(re.findall(r"([^?=&]+)=([^&]*)", m.group(1)))
             if not qs.get("idcal"):
                 continue
-            out.append({"numero": m.group(2).strip(),
-                        "idcal": qs["idcal"], "idunico": qs.get("idunico", "")})
+            out.append(
+                {
+                    "numero": m.group(2).strip(),
+                    "idcal": qs["idcal"],
+                    "idunico": qs.get("idunico", ""),
+                }
+            )
         return out
 
     def circuitos(self, arruamento, numero):
-        """Códigos de circuito da morada (A=alimentares, E=embalagens, ...)."""
-        html = self._ajax({"keyword": arruamento, "type": "circuito",
-                           "numeropolicia": numero,
-                           "freguesia": "", "tipoarruamento": ""})
+        """Circuit codes of the address (A=food waste, E=packaging, ...)."""
+        html = self._ajax(
+            {
+                "keyword": arruamento,
+                "type": "circuito",
+                "numeropolicia": numero,
+                "freguesia": "",
+                "tipoarruamento": "",
+            }
+        )
         m = re.search(r"set_circuito\('([^']*)'", html)
         return [c.strip() for c in m.group(1).split(",")] if m else []
 
     def pdf(self, idcal, idunico, arruamento, numero):
-        """PDF do calendário anual da morada."""
-        raw, ctype = self._pedido(
+        """The address's yearly calendar PDF."""
+        raw, ctype = self._request(
             BASE.format(year=self.year) + f"/cal{self.year}.php",
-            params={"idcal": idcal, "idunico": idunico,
-                    "type": f"logcircuito{self.year}",
-                    "morada": arruamento, "numeropolicia": numero})
+            params={
+                "idcal": idcal,
+                "idunico": idunico,
+                "type": f"logcircuito{self.year}",
+                "morada": arruamento,
+                "numeropolicia": numero,
+            },
+        )
         if "pdf" not in ctype:
-            raise MaiambienteError(f"a resposta não é um PDF ({ctype})")
+            raise MaiambienteError(f"the response is not a PDF ({ctype})")
         return raw
 
 
-# ---------------------------------------------------- atalhos de conveniência
+# --------------------------------------------------------------- convenience
 def procurar_arruamento(keyword, year, cliente=None):
     return (cliente or Cliente(year)).arruamentos(keyword)
 

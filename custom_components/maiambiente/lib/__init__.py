@@ -1,26 +1,36 @@
-"""
-Biblioteca de leitura do calendário de recolha de resíduos da Maiambiente (Maia).
+"""Reader for Maiambiente's waste collection calendar (Maia, Portugal).
 
-Sem login e sem OCR: a consulta pública resolve arruamento -> número de polícia
--> circuito -> PDF anual; o miolo do PDF é uma imagem com uma grelha regular, por
-isso a data sai da geometria e o fluxo sai da cor.
+No login and no OCR: the public lookup resolves street -> house number ->
+collection circuit -> yearly PDF, and the body of that PDF is read
+geometrically - the month block, weekday row and week column give the date,
+the fill colour gives the waste stream.
 
-Só depende da Pillow (e do requests, para ir buscar o PDF).
+Depends on Pillow only (plus requests, to fetch the PDF).
 """
+
+from .calendario import assinatura, ler_calendario, para_ics
 from .const import FLUXOS, LABELS, PALETTE, VERSION
-from .calendario import ler_calendario, assinatura, para_ics
 from .consulta import (
-    MaiambienteError,
     Cliente,
+    MaiambienteError,
+    descarregar_pdf,
+    obter_circuitos,
     procurar_arruamento,
     procurar_numeros,
-    obter_circuitos,
-    descarregar_pdf,
 )
 
 __all__ = [
-    "VERSION", "FLUXOS", "LABELS", "PALETTE",
-    "MaiambienteError", "Cliente",
-    "procurar_arruamento", "procurar_numeros", "obter_circuitos",
-    "descarregar_pdf", "ler_calendario", "assinatura", "para_ics",
+    "FLUXOS",
+    "LABELS",
+    "PALETTE",
+    "VERSION",
+    "Cliente",
+    "MaiambienteError",
+    "assinatura",
+    "descarregar_pdf",
+    "ler_calendario",
+    "obter_circuitos",
+    "para_ics",
+    "procurar_arruamento",
+    "procurar_numeros",
 ]

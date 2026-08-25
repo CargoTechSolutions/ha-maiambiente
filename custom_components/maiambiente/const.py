@@ -1,4 +1,5 @@
 """Constantes da integração."""
+
 from datetime import timedelta
 
 DOMAIN = "maiambiente"
@@ -10,7 +11,7 @@ CONF_IDCAL = "idcal"
 CONF_IDUNICO = "idunico"
 CONF_HORA = "hora"
 
-DEFAULT_HORA = "14:00"          # a Maiambiente recolhe a partir das 14h
+DEFAULT_HORA = "14:00"  # a Maiambiente recolhe a partir das 14h
 
 # de quanto em quanto tempo o coordinator acorda (o cálculo é local e barato)
 UPDATE_INTERVAL = timedelta(hours=1)

@@ -1,0 +1,23 @@
+# Deliberately mirrors mampfes/hacs_waste_collection_schedule's ruff.toml.
+#
+# custom_components/maiambiente/lib/ is flattened into a source module for that
+# project by tools/build_wcs.py. Sharing their lint rules and their py310
+# target means whatever passes here passes their CI too, instead of the
+# generated file picking up findings we only discover at PR time.
+target-version = "py310"
+line-length = 88
+
+[lint]
+select = ["E", "F", "W", "I", "B", "C4", "PIE", "RUF", "UP", "ISC", "RET"]
+ignore = ["E203", "E501", "E721", "RUF001", "RUF002", "RUF003", "RET503", "RET504"]
+
+[format]
+quote-style = "double"
+indent-style = "space"
+
+[lint.isort]
+# Neste repo existe uma pasta waste_collection_schedule/ na raiz, por isso o
+# ruff classificaria o pacote como first-party; no repositório do upstream, onde
+# o ficheiro realmente vive, ele é third-party. Forçar a classificação deles
+# mantém a promessa de que o que passa aqui passa lá.
+known-third-party = ["waste_collection_schedule"]
