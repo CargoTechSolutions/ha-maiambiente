@@ -101,8 +101,8 @@ waste_collection_schedule:
 
 Já existe uma fonte portuguesa no upstream (`cm_lisboa_pt`, Câmara Municipal de
 Lisboa); esta é a segunda, e a primeira que lê o calendário a partir da
-geometria de um PDF em vez de uma API. Está submetida — ver o PR ligado neste
-repositório.
+geometria de um PDF em vez de uma API. Está submetida em
+[mampfes/hacs_waste_collection_schedule#7230](https://github.com/mampfes/hacs_waste_collection_schedule/pull/7230).
 
 ---
 
