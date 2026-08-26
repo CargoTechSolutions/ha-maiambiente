@@ -41,11 +41,11 @@ class ProximaRecolha(MaiambienteEntity, SensorEntity):
 
     @property
     def native_value(self) -> str | None:
-        return self.coordinator.data["proxima_desc"] or None
+        return self.coordinator.dados["proxima_desc"] or None
 
     @property
     def entity_picture(self) -> str | None:
-        fluxos = self.coordinator.data["proxima_fluxos"]
+        fluxos = self.coordinator.dados["proxima_fluxos"]
         return self.imagem(fluxos[0]) if fluxos else None
 
     @property
@@ -79,7 +79,7 @@ class DiasEmFalta(MaiambienteEntity, SensorEntity):
 
     @property
     def native_value(self):
-        return self.coordinator.data["dias"]
+        return self.coordinator.dados["dias"]
 
 
 class RecolhaDeHoje(MaiambienteEntity, SensorEntity):
@@ -90,12 +90,12 @@ class RecolhaDeHoje(MaiambienteEntity, SensorEntity):
 
     @property
     def native_value(self) -> str:
-        f = self.coordinator.data["hoje"]
+        f = self.coordinator.dados["hoje"]
         return ", ".join(LABELS[x] for x in f) if f else "nenhuma"
 
     @property
     def entity_picture(self) -> str | None:
-        f = self.coordinator.data["hoje"]
+        f = self.coordinator.dados["hoje"]
         return self.imagem(f[0]) if f else None
 
     @property
@@ -111,12 +111,12 @@ class RecolhaDeAmanha(MaiambienteEntity, SensorEntity):
 
     @property
     def native_value(self) -> str:
-        f = self.coordinator.data["amanha"]
+        f = self.coordinator.dados["amanha"]
         return ", ".join(LABELS[x] for x in f) if f else "nenhuma"
 
     @property
     def entity_picture(self) -> str | None:
-        f = self.coordinator.data["amanha"]
+        f = self.coordinator.dados["amanha"]
         return self.imagem(f[0]) if f else None
 
     @property
@@ -137,16 +137,16 @@ class ProximaPorFluxo(MaiambienteEntity, SensorEntity):
 
     @property
     def native_value(self) -> dt.date | None:
-        return self.coordinator.data["por_fluxo"].get(self._fluxo)
+        return self.coordinator.dados["por_fluxo"].get(self._fluxo)
 
     @property
     def available(self) -> bool:
         # há circuitos sem jardim, por exemplo: a entidade fica indisponível
-        return super().available and self._fluxo in self.coordinator.data["por_fluxo"]
+        return super().available and self._fluxo in self.coordinator.dados["por_fluxo"]
 
     @property
     def extra_state_attributes(self) -> dict:
-        d = self.coordinator.data["por_fluxo"].get(self._fluxo)
+        d = self.coordinator.dados["por_fluxo"].get(self._fluxo)
         return {
             "dias": (d - dt.date.today()).days if d else None,
             "icone": MDI[self._fluxo],

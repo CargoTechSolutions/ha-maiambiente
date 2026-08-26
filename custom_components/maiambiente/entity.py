@@ -19,10 +19,16 @@ class MaiambienteEntity(CoordinatorEntity[MaiambienteCoordinator]):
             identifiers={(DOMAIN, coordinator.entry.entry_id)},
             manufacturer="Maiambiente",
             name=coordinator.morada,
-            model=", ".join(coordinator.data.get("circuitos") or [])
+            model=", ".join(coordinator.dados.get("circuitos") or [])
             or "Recolha de resíduos",
             configuration_url="https://www.maiambiente.pt/cliente/o-meu-calendario-de-recolha/",
         )
+
+    @property
+    def available(self) -> bool:
+        # the first calendar is fetched in the background, so "no data yet" is a
+        # normal state rather than a failure
+        return super().available and self.coordinator.data is not None
 
     @staticmethod
     def imagem(fluxo: str) -> str | None:

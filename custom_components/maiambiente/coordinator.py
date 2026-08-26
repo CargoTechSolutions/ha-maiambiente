@@ -31,6 +31,24 @@ _LOGGER = logging.getLogger(__name__)
 MARGEM_FIM = 45
 
 
+# What the entities see before the first calendar has been read. The first
+# refresh runs in the background, so every entity has to survive `data is None`.
+VAZIO: dict = {
+    "recolhas": {},
+    "proxima_data": None,
+    "proxima_fluxos": [],
+    "proxima_desc": "",
+    "dias": None,
+    "hoje": [],
+    "amanha": [],
+    "por_fluxo": {},
+    "circuitos": None,
+    "cache_keys": {},
+    "obtido": None,
+    "fim": None,
+}
+
+
 class MaiambienteCoordinator(DataUpdateCoordinator):
     """
     Vai buscar o PDF do calendário no máximo uma vez por mês e guarda o
@@ -59,6 +77,11 @@ class MaiambienteCoordinator(DataUpdateCoordinator):
         self._cache: dict | None = None
 
     # --------------------------------------------------------------- ajudantes
+    @property
+    def dados(self) -> dict:
+        """Coordinator data, or an empty state while the first read is pending."""
+        return self.data or VAZIO
+
     @property
     def hora(self) -> str:
         return self.entry.options.get(

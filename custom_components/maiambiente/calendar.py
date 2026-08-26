@@ -33,7 +33,7 @@ class CalendarioRecolha(MaiambienteEntity, CalendarEntity):
         hh, mm = (int(x) for x in self.coordinator.hora.split(":"))
         tz = dt_util.DEFAULT_TIME_ZONE
         out: list[CalendarEvent] = []
-        for d, fluxos in sorted(self.coordinator.data["recolhas"].items()):
+        for d, fluxos in sorted(self.coordinator.dados["recolhas"].items()):
             if d < inicio or d > fim:
                 continue
             for f in fluxos:
@@ -53,7 +53,7 @@ class CalendarioRecolha(MaiambienteEntity, CalendarEntity):
                             summary=LABELS[f],
                             start=ini,
                             end=ini + dt.timedelta(hours=1),
-                            description=f"Circuito {', '.join(self.coordinator.data['circuitos'] or [])}",
+                            description=f"Circuito {', '.join(self.coordinator.dados['circuitos'] or [])}",
                             uid=f"{d:%Y%m%d}-{f}",
                         )
                     )

@@ -5,8 +5,9 @@ The chain of calls is:
     street -> house number (idcal/idunico) -> circuit -> yearly PDF
 
 Notes learned the hard way:
-  * the street search ignores Portuguese prepositions: "Monte Cruzes" finds
-    "Rua Monte Cruzes (Milheiros)", "Monte das Cruzes" finds nothing;
+  * the street search ignores Portuguese prepositions: "Vieira Carvalho"
+    finds "Praca Doutor Jose Vieira Carvalho (Cidade Da Maia (Maia))", while
+    "Vieira de Carvalho" finds nothing;
   * several requests in a row are answered with HTTP 403 - hence the minimum
     interval between requests;
   * the calendar belongs to the CIRCUIT, not to the address: every address on

@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Maiambiente — find the address",
-        "description": "Type part of the street name. Maiambiente's search ignores Portuguese prepositions: type \"Monte Cruzes\", not \"Monte das Cruzes\". Calendar for {ano}.",
+        "description": "Type part of the street name. Maiambiente's search ignores Portuguese prepositions: type \"Vieira Carvalho\", not \"Vieira de Carvalho\". Calendar for {ano}.",
         "data": {
           "procura": "Street"
         }

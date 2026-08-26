@@ -4,7 +4,7 @@ Calendário de recolha de resíduos do concelho da **Maia** dentro do Home
 Assistant: qual é a próxima recolha, o que pôr à porta hoje e amanhã, e um
 calendário com o ano inteiro.
 
-Sem login, sem OCR e sem serviços a meio do caminho — fala diretamente com a
+Sem login, sem OCR e sem serviços a meio do caminho. Fala diretamente com a
 consulta pública da [Maiambiente](https://www.maiambiente.pt).
 
 <p align="center">
@@ -32,17 +32,17 @@ consulta pública da [Maiambiente](https://www.maiambiente.pt).
 
 ### Instalação
 
-**Via HACS** — Integrações → ⋮ → *Repositórios personalizados* → este repositório,
+**Via HACS**: Integrações → ⋮ → *Repositórios personalizados* → este repositório,
 categoria *Integration* → instalar → reiniciar o Home Assistant.
 
-**À mão** — copiar `custom_components/maiambiente/` para `/config/custom_components/`
+**À mão**: copiar `custom_components/maiambiente/` para `/config/custom_components/`
 e reiniciar.
 
 Depois: *Definições → Dispositivos e serviços → Adicionar integração → Maiambiente*.
 
 Escreva parte do nome da rua, escolha-a da lista e escolha o número de porta.
-**A pesquisa da Maiambiente ignora as preposições**: procure `Monte Cruzes`,
-não `Monte das Cruzes`.
+**A pesquisa da Maiambiente ignora as preposições**: procure `Vieira Carvalho`,
+não `Vieira de Carvalho`.
 
 ### Entidades
 
@@ -63,17 +63,17 @@ seguinte.
 
 ```yaml
 automation:
-  - alias: "Recolha — aviso na véspera"
+  - alias: "Recolha, aviso na véspera"
     triggers:
       - trigger: state
-        entity_id: binary_sensor.rua_sol_20_por_o_contentor_amanha
+        entity_id: binary_sensor.a_minha_morada_por_o_contentor_amanha
         to: "on"
     actions:
       - action: notify.mobile_app_telemovel
         data:
           title: "Amanhã há recolha"
           message: >-
-            Pôr à porta: {{ state_attr('binary_sensor.rua_sol_20_por_o_contentor_amanha',
+            Pôr à porta: {{ state_attr('binary_sensor.a_minha_morada_por_o_contentor_amanha',
                                        'descricao') | join(', ') }}
 ```
 
@@ -95,8 +95,8 @@ waste_collection_schedule:
   sources:
     - name: maiambiente_pt
       args:
-        rua: "Rua Sol (Milheirós)"
-        numero: "20"
+        rua: "Rua Engenheiro Duarte Pacheco (Cidade Da Maia (Maia))"
+        numero: "Biblioteca da Maia"
 ```
 
 Já existe uma fonte portuguesa no upstream (`cm_lisboa_pt`, Câmara Municipal de
@@ -112,14 +112,18 @@ Só precisa da **Pillow** (e do `requests`, para ir buscar o PDF).
 
 ```bash
 # encontrar o nome exato do arruamento
-python3 cli/maiambiente_recolha.py --procurar "Cruzes"
+python3 cli/maiambiente_recolha.py --procurar "Duarte Pacheco"
 
 # calendário de uma morada
-python3 cli/maiambiente_recolha.py --rua "Rua Sol (Milheirós)" --numero 20 \
+python3 cli/maiambiente_recolha.py \
+        --rua "Rua Engenheiro Duarte Pacheco (Cidade Da Maia (Maia))" \
+        --numero "Biblioteca da Maia" \
         --json recolha.json --ics recolha.ics
 
 # verificação periódica: só reescreve se o calendário do circuito mudou
-python3 cli/maiambiente_recolha.py --rua "Rua Sol (Milheirós)" --numero 20 \
+python3 cli/maiambiente_recolha.py \
+        --rua "Rua Engenheiro Duarte Pacheco (Cidade Da Maia (Maia))" \
+        --numero "Biblioteca da Maia" \
         --se-mudou recolha.json --json recolha.json
 
 # a partir de um PDF já descarregado
@@ -152,7 +156,7 @@ re-resolvida a cada ano: o `idcal` de um ano não é necessariamente válido no
 seguinte. A integração guarda os anos lado a lado e funde as recolhas, o que
 resolve a passagem de dezembro para janeiro sem buracos.
 
-### O PDF é uma imagem — e mesmo assim não é preciso OCR
+### O PDF é uma imagem, e mesmo assim não é preciso OCR
 
 O miolo do PDF é um bitmap. Cada dia é um círculo de cor chapada numa grelha
 regular: 12 blocos de mês (3 linhas × 4 colunas, o grupo mais à direita é
@@ -161,7 +165,7 @@ para a esquerda.
 
 Ou seja:
 
-* a **data** sai da geometria — bloco → mês, linha → dia da semana, coluna → semana;
+* a **data** sai da geometria: bloco → mês, linha → dia da semana, coluna → semana;
 * o **fluxo** sai da cor.
 
 Os números impressos dentro dos círculos nunca são lidos. A grelha é ancorada
@@ -184,7 +188,7 @@ Um dia pode ter **dois fluxos**: nas compensações de feriado o círculo aparec
 dividido ao meio. Os dois são devolvidos.
 
 Os bitmaps vêm em `/FlateDecode` com `/Predictor 15`, que é exatamente a
-codificação de um `IDAT` de PNG — por isso o stream é embrulhado num PNG válido
+codificação de um `IDAT` de PNG, por isso o stream é embrulhado num PNG válido
 e descodificado pela Pillow. Sem poppler, sem MuPDF, sem numpy.
 
 ### Duas coisas que mudam o desenho de tudo
@@ -192,7 +196,7 @@ e descodificado pela Pillow. Sem poppler, sem MuPDF, sem numpy.
 * **O calendário é do circuito, não da morada.** Moradas do mesmo circuito
   recebem exatamente o mesmo PDF.
 * **O nome do PNG embutido no PDF é uma chave de conteúdo** (por exemplo
-  `20502edbd9f2_2026.png`). Se não mudou, o calendário não mudou — dá para
+  `20502edbd9f2_2026.png`). Se não mudou, o calendário não mudou, o que dá para
   verificar sem reprocessar nada.
 
 Por isso o PDF é ido buscar no máximo uma vez por mês, e o resto do tempo o
@@ -201,7 +205,7 @@ cálculo é local.
 ### Armadilhas
 
 * A pesquisa de arruamento **ignora "de", "da", "das"**.
-* O servidor devolve **HTTP 403** a pedidos em rajada — há um intervalo mínimo
+* O servidor devolve **HTTP 403** a pedidos em rajada, com um intervalo mínimo
   de 1,5 s entre pedidos.
 * Alguns números de porta são compostos (`76, 1`, `118, Rc`) e têm de ser usados
   tal como aparecem na lista.
@@ -209,7 +213,7 @@ cálculo é local.
   certificado folha e omitem o intermediário (`GlobalSign GCC R6 AlphaSSL CA
   2025`) que o liga à raiz de confiança. Os browsers safam-se porque vão buscá-lo
   ao endereço AIA do certificado; o Python não vai, e falha com
-  `CERTIFICATE_VERIFY_FAILED`. O `lib/tls.py` fornece esse intermediário — a
+  `CERTIFICATE_VERIFY_FAILED`. O `lib/tls.py` fornece esse intermediário, e a
   verificação continua toda ligada, ao contrário de um `verify=False`. O
   certificado fixado expira a 2027-05-21 e há um teste que rebenta 60 dias antes
   disso. A correção a sério é do lado deles.
@@ -230,7 +234,7 @@ ruff check . && ruff format --check .         # mesmas regras do upstream
 Os testes desenham um calendário sintético com a mesma geometria (incluindo dias
 com dois fluxos, dias sem recolha e um circuito que recolhe todos os dias),
 embrulham-no num PDF com o mesmo filtro e verificam que o leitor devolve
-exatamente o horário desenhado. Não é preciso — nem seria correto — publicar o
+exatamente o horário desenhado. Não é preciso, nem seria correto, publicar o
 PDF de uma morada real.
 
 ---
@@ -240,7 +244,7 @@ PDF de uma morada real.
 Home Assistant support for the household waste collection calendar of **Maia,
 Portugal**, published by Maiambiente. No login and no OCR: the public lookup
 resolves street → house number → collection circuit → yearly PDF, and the PDF's
-bitmap is read *geometrically* — the month block, weekday row and week column
+bitmap is read *geometrically*: the month block, weekday row and week column
 give the date, the fill colour gives the waste stream. Ships as a HACS custom
 integration, as a source module for `hacs_waste_collection_schedule`, and as a
 CLI that emits JSON and iCalendar.

@@ -27,7 +27,7 @@ from lib.calendario import (
 
 ANO = 2026
 
-# o circuito real de Milheirós: um fluxo por dia, vidro à quinta uma vez por mês
+# um circuito realista: um fluxo por dia, vidro à quinta uma vez por mês
 SEMANAL = {
     0: ["indiferenciados"],
     1: ["papel"],

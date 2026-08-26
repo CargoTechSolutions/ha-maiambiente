@@ -33,9 +33,17 @@ async def _registar_icones(hass: HomeAssistant) -> None:
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await _registar_icones(hass)
     coordinator = MaiambienteCoordinator(hass, entry)
-    await coordinator.async_config_entry_first_refresh()
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    # Reading the calendar means downloading a PDF and decoding a bitmap, by far
+    # the heaviest thing this integration does. It runs in the background rather
+    # than blocking setup so that the config entry is already saved: if anything
+    # kills the process mid-read, the address stays configured instead of the
+    # user being sent back to type it again. Until it lands, the entities are
+    # simply unavailable.
+    entry.async_create_background_task(
+        hass, coordinator.async_refresh(), f"{DOMAIN}_primeira_leitura"
+    )
     entry.async_on_unload(entry.add_update_listener(_recarregar))
     return True
 

@@ -30,7 +30,7 @@ class PorContentor(MaiambienteEntity, BinarySensorEntity):
     @property
     def is_on(self) -> bool:
         return bool(
-            [f for f in self.coordinator.data[self._quando] if f != "sem_recolha"]
+            [f for f in self.coordinator.dados[self._quando] if f != "sem_recolha"]
         )
 
     @property
@@ -39,5 +39,5 @@ class PorContentor(MaiambienteEntity, BinarySensorEntity):
 
     @property
     def extra_state_attributes(self) -> dict:
-        f = self.coordinator.data[self._quando]
+        f = self.coordinator.dados[self._quando]
         return {"fluxos": f, "descricao": [LABELS[x] for x in f]}

@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Maiambiente — procurar a morada",
-        "description": "Escreva parte do nome do arruamento. A pesquisa da Maiambiente ignora as preposições: escreva \"Monte Cruzes\" e não \"Monte das Cruzes\". Calendário de {ano}.",
+        "description": "Escreva parte do nome do arruamento. A pesquisa da Maiambiente ignora as preposições: escreva \"Vieira Carvalho\" e não \"Vieira de Carvalho\". Calendário de {ano}.",
         "data": { "procura": "Arruamento" }
       },
       "rua": {

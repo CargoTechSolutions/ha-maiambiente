@@ -4,13 +4,14 @@ maiambiente-recolha — calendário de recolha de resíduos da Maia, em JSON e i
 
 Sem login e sem OCR. Só precisa da Pillow (e do requests, se for buscar à net).
 
-    python3 cli/maiambiente_recolha.py --procurar "Cruzes"
-    python3 cli/maiambiente_recolha.py --rua "Rua Sol (Milheirós)" --numero 20 \
+    python3 cli/maiambiente_recolha.py --procurar "Duarte Pacheco"
+    python3 cli/maiambiente_recolha.py --rua "Rua Engenheiro Duarte Pacheco (Cidade Da Maia (Maia))" \
+            --numero "Biblioteca da Maia" \
             --json recolha.json --ics recolha.ics
     python3 cli/maiambiente_recolha.py --pdf calendario.pdf --ano 2026
 
-A pesquisa de arruamento ignora "de/da/das": procure "Monte Cruzes",
-não "Monte das Cruzes".
+A pesquisa de arruamento ignora "de/da/das": procure "Vieira Carvalho",
+não "Vieira de Carvalho".
 """
 
 import argparse
@@ -31,7 +32,9 @@ from lib import LABELS, Cliente, assinatura, ler_calendario, para_ics
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Calendário de recolha da Maiambiente")
-    ap.add_argument("--rua", help='arruamento, sem "de/da/das" (ex.: "Monte Cruzes")')
+    ap.add_argument(
+        "--rua", help='arruamento, sem "de/da/das" (ex.: "Vieira Carvalho")'
+    )
     ap.add_argument(
         "--numero", help='número de polícia tal como listado (ex.: "76, 1")'
     )

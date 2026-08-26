@@ -97,12 +97,12 @@ automation:
 
 shell_command:
   # Ajustar --rua/--numero à morada. A pesquisa ignora "de/da/das":
-  # "Monte Cruzes", não "Monte das Cruzes".
+  # "Vieira Carvalho", não "Vieira de Carvalho".
   # --se-mudou evita reprocessar quando o calendário do circuito não mudou.
   # O --ano segue o ano corrente: os caminhos da Maiambiente têm o ano lá dentro.
   atualizar_recolha: >-
     python3 /config/recolha_lixo/maiambiente_recolha.py
-    --rua "Rua Sol (Milheirós)" --numero "20"
+    --rua "Rua Engenheiro Duarte Pacheco (Cidade Da Maia (Maia))" --numero "Biblioteca da Maia"
     --ano {{ now().year }}
     --se-mudou /config/recolha_lixo/recolha.json
     --json /config/recolha_lixo/recolha.json
