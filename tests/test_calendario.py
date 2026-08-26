@@ -23,6 +23,7 @@ from lib.calendario import (
     assinatura,
     ler_calendario,
     para_ics,
+    texto_do_pdf,
 )
 
 ANO = 2026
@@ -94,6 +95,23 @@ class TestCalendario(unittest.TestCase):
         meta = assinatura(self.pdf)
         self.assertEqual(meta["png"], "abcdef123456_2026.png")
         self.assertIn("AD2.07_2026", meta["circuitos"])
+
+    def test_texto_nao_descomprime_o_bitmap(self):
+        """O extractor de texto tem de ignorar os streams de imagem.
+
+        Descomprimi-los custa dezenas de megabytes e faz o regex de texto
+        encontrar milhões de falsos positivos dentro do ruído binário. Num PDF
+        real de 960 KB isso chegou a 1,2 GB e 20 segundos, e era o que punha o
+        Home Assistant a ser morto pelo OOM killer.
+        """
+        txt = texto_do_pdf(self.pdf)
+        self.assertIn("abcdef123456_2026.png", txt)
+        self.assertLess(
+            len(txt),
+            20_000,
+            f"o texto extraído tem {len(txt)} chars: o bitmap voltou a ser "
+            "descomprimido",
+        )
 
     def test_ics(self):
         eventos, _ = ler_calendario(self.pdf, ANO)

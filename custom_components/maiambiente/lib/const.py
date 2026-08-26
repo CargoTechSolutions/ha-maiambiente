@@ -4,7 +4,7 @@ The labels stay in Portuguese on purpose - they are what the user sees in Home
 Assistant, and Maiambiente serves a Portuguese municipality.
 """
 
-VERSION = "1.0.2"
+VERSION = "1.0.3"
 
 # exact RGB values read off the calendar's own legend
 PALETTE = {
